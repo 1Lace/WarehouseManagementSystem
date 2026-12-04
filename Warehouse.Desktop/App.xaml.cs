@@ -1,5 +1,5 @@
-﻿
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
+using System;
 using System.IO;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,6 @@ namespace Warehouse.Desktop
     public partial class App : System.Windows.Application
     {
         public static IConfiguration Configuration { get; private set; } = null!;
-
         public static ServiceProvider ServiceProvider { get; private set; } = null!;
 
         public App()
@@ -20,7 +19,6 @@ namespace Warehouse.Desktop
                 .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
                 .Build();
-
 
             var services = new ServiceCollection();
 
@@ -32,36 +30,29 @@ namespace Warehouse.Desktop
             );
 
             ServiceProvider = services.BuildServiceProvider();
+        }
 
-
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
 
             using (var scope = ServiceProvider.CreateScope())
             {
-                var dbContext = scope.ServiceProvider
-                    .GetRequiredService<WarehouseDbContext>();
+                var dbContext = scope.ServiceProvider.GetRequiredService<WarehouseDbContext>();
 
-                if (dbContext.Database.CanConnect())
+                if (!dbContext.Database.CanConnect())
                 {
                     MessageBox.Show(
-                        "Подключение к базе данных успешно!",
-                        "Warehouse Management System",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information
-                    );
-                }
-                else
-                {
-                    MessageBox.Show(
-                        "Не удалось подключиться к базе данных.",
+                        "Не удалось подключиться к базе данных. Проверьте настройки подключения.",
                         "Ошибка подключения",
                         MessageBoxButton.OK,
                         MessageBoxImage.Error
                     );
+
+                    // Завершаем приложение, так как без базы работать нельзя
+                    Shutdown();
                 }
             }
         }
-
-        
     }
 }
-
